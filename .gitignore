@@ -1,0 +1,32 @@
+# Data and generated artifacts
+data/*
+!data/README.md
+datasets/
+outputs/
+runs/
+weights/
+checkpoints/
+wandb/
+
+# Model files
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+.env
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db

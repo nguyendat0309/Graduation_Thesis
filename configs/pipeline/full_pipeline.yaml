@@ -1,0 +1,61 @@
+seed: 42
+use_amp: true
+output_dir: outputs/full_pipeline
+
+datasets:
+  - name: RecoPlasmodium
+    images_dir: data/RecoPlasmodium/full_pipeline/test/images
+    labels_dir: data/RecoPlasmodium/full_pipeline/test/labels
+    recursive: false
+  - name: IML
+    images_dir: data/IML/full_pipeline/test/images
+    labels_dir: data/IML/full_pipeline/test/labels
+    recursive: false
+  - name: BBBC041
+    images_dir: data/BBBC041/full_pipeline/test/images
+    labels_dir: data/BBBC041/full_pipeline/test/labels
+    recursive: false
+
+detector:
+  weights: weights/detection/joint_yolo11n_best.pt
+  conf_threshold: 0.3
+  nms_iou: 0.5
+  image_size: 640
+  min_box_size: 2
+
+segmenter:
+  weights: weights/segmentation/unetpp_effb0_best.pth
+  architecture: UnetPlusPlus
+  encoder: efficientnet-b0
+  encoder_weights:
+  in_channels: 3
+  classes: 1
+  input_size: 256
+  threshold: 0.5
+  use_amp: true
+
+phase1:
+  weights: weights/phase1/four_channel_focal_supcon_best.pth
+  data:
+    input_mode: four_channel
+  model:
+    name: convnextv2_tiny
+    input_size: 224
+    pretrained: false
+    classifier_dropout: 0.3
+    drop_path_rate: 0.2
+    four_channel_init: mean
+
+phase2:
+  weights: weights/phase2/rgb_masked_focal_supcon_best.pth
+  data:
+    input_mode: rgb_masked
+  model:
+    name: convnextv2_tiny
+    input_size: 224
+    pretrained: false
+    classifier_dropout: 0.3
+    drop_path_rate: 0.2
+
+evaluation:
+  iou_threshold: 0.5

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malaria Stage Recognition — AI Diagnosis Demo</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20260715-3">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation / Header -->
+        <header class="navbar glass">
+            <div class="logo-section">
+                <div class="logo-icon">🔬</div>
+                <div>
+                    <h1>Malaria Stage Recognition</h1>
+                    <p class="subtitle">Graduation Thesis — Deep Learning Pipeline for Malaria Parasite Detection & Stage Classification</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span class="status-badge" id="modelStatus">⚡ Ready for Inference</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <!-- Left Column: Controls & Image Viewport -->
+            <section class="viewport-section">
+                <!-- Control Panel -->
+                <div class="control-panel glass">
+                    <div class="upload-zone" id="dropZone">
+                        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+                        <button class="btn btn-primary" id="uploadBtn">
+                            <span>📂</span> Upload Smear Image(s)
+                        </button>
+                        <span class="upload-hint" id="fileNameHint">Select one or multiple images</span>
+                    </div>
+
+                    <div class="sample-selector" id="sampleContainer">
+                        <label for="sampleSelect">Demo Samples:</label>
+                        <select id="sampleSelect" class="form-select">
+                            <option value="">-- Select available sample(s) --</option>
+                        </select>
+                        <div class="btn-group">
+                            <button class="btn btn-secondary" id="loadSampleBtn" disabled>Run Selected</button>
+                            <button class="btn btn-accent" id="runAllSamplesBtn">⚡ Run All Samples</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter & Stats Bar -->
+                <div class="filter-bar glass" id="filterBar" style="display: none;">
+                    <div class="filter-group">
+                        <button class="filter-btn active" data-filter="all">All <span class="count-badge" id="cntAll">0</span></button>
+                        <button class="filter-btn filter-healthy" data-filter="Healthy">Healthy <span class="count-badge" id="cntHealthy">0</span></button>
+                        <button class="filter-btn filter-ring" data-filter="Ring">Ring <span class="count-badge" id="cntRing">0</span></button>
+                        <button class="filter-btn filter-trophozoite" data-filter="Trophozoite">Trophozoite <span class="count-badge" id="cntTrophozoite">0</span></button>
+                        <button class="filter-btn filter-schizont" data-filter="Schizont">Schizont <span class="count-badge" id="cntSchizont">0</span></button>
+                        <button class="filter-btn filter-gametocyte" data-filter="Gametocyte">Gametocyte <span class="count-badge" id="cntGametocyte">0</span></button>
+                    </div>
+                </div>
+
+                <!-- Canvas Viewport -->
+                <div class="canvas-container glass" id="canvasContainer">
+                    <div class="empty-state" id="emptyState">
+                        <div class="empty-icon">🩸</div>
+                        <h3>No Blood Smear Images Loaded Yet</h3>
+                        <p>Please upload image(s) or select from demo samples to begin AI analysis.<br><small>Supports simultaneous batch inference for multiple slides.</small></p>
+                    </div>
+                    
+                    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+                        <div class="spinner"></div>
+                        <p class="loading-text">AI is analyzing blood smear image(s)...<br><small id="loadingSubtext">(YOLO11n &rarr; U-Net++ &rarr; ConvNeXt-V2 Batched Inference)</small></p>
+                    </div>
+
+                    <!-- Image & Interactive SVG Layer -->
+                    <div class="image-wrapper" id="imageWrapper" style="display: none;">
+                        <img id="mainImage" src="" alt="Blood Smear">
+                        <svg id="bboxOverlay" class="bbox-overlay"></svg>
+                        <div id="tooltip" class="bbox-tooltip" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Bottom Gallery Panel for Multiple Images -->
+                <div class="gallery-section glass" id="gallerySection" style="display: none;">
+                    <div class="gallery-header">
+                        <h3>🖼️ Inferred Slide Gallery <span class="count-badge" id="galleryCount">0</span></h3>
+                        <small>Click any thumbnail to switch active image view</small>
+                    </div>
+                    <div class="gallery-strip" id="galleryStrip"></div>
+                </div>
+            </section>
+
+            <!-- Right Column: Detail Panel -->
+            <aside class="detail-panel glass">
+                <div class="panel-header">
+                    <h2>🎯 Cell Details</h2>
+                    <span class="cell-id-badge" id="cellIdBadge" style="display: none;">#--</span>
+                </div>
+
+                <!-- Empty State for Detail Panel -->
+                <div class="panel-empty" id="panelEmpty">
+                    <div class="panel-empty-icon">👆</div>
+                    <p>Click on any bounding box on the image to view detailed stage diagnosis and mask overlay.</p>
+                </div>
+
+                <!-- Active Cell Content -->
+                <div class="panel-content" id="panelContent" style="display: none;">
+                    <!-- Diagnosis Badge -->
+                    <div class="diagnosis-card" id="diagCard">
+                        <div class="diag-label">Stage Prediction:</div>
+                        <div class="diag-title" id="diagTitle">Ring Stage</div>
+                    </div>
+
+                    <!-- Visual Viewers: Crop / Mask / Overlay -->
+                    <div class="viewer-section">
+                        <div class="viewer-tabs">
+                            <button class="tab-btn active" data-view="overlay">🎨 Mask Overlay</button>
+                            <button class="tab-btn" data-view="crop">🖼️ RGB Crop</button>
+                            <button class="tab-btn" data-view="mask">🖤 Binary Mask</button>
+                        </div>
+                        <div class="viewer-display">
+                            <img id="cellViewImg" src="" alt="Cell View">
+                        </div>
+                        <p class="viewer-caption" id="viewerCaption">U-Net++ segmentation mask overlay on red blood cell</p>
+                    </div>
+
+                    <!-- Probability Breakdown -->
+                    <div class="stats-section">
+                        <h3>📊 Stage Probability Distribution (Phase 2)</h3>
+                        <div class="prob-list">
+                            <div class="prob-item">
+                                <div class="prob-header">
+                                    <span class="prob-name color-ring">🟡 Ring Stage</span>
+                                    <span class="prob-val" id="valRing">0.0%</span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill bg-ring" id="barRing" style="width: 0%"></div></div>
+                            </div>
+
+                            <div class="prob-item">
+                                <div class="prob-header">
+                                    <span class="prob-name color-troph">🟠 Trophozoite Stage</span>
+                                    <span class="prob-val" id="valTroph">0.0%</span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill bg-troph" id="barTroph" style="width: 0%"></div></div>
+                            </div>
+
+                            <div class="prob-item">
+                                <div class="prob-header">
+                                    <span class="prob-name color-schiz">🔴 Schizont Stage</span>
+                                    <span class="prob-val" id="valSchiz">0.0%</span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill bg-schiz" id="barSchiz" style="width: 0%"></div></div>
+                            </div>
+
+                            <div class="prob-item">
+                                <div class="prob-header">
+                                    <span class="prob-name color-game">🟣 Gametocyte Stage</span>
+                                    <span class="prob-val" id="valGame">0.0%</span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill bg-game" id="barGame" style="width: 0%"></div></div>
+                            </div>
+                        </div>
+
+                        <!-- Phase 1 summary -->
+                        <div class="phase1-summary">
+                            <span class="p1-label">Phase 1 (Healthy vs Infected):</span>
+                            <div class="p1-values">
+                                <span id="valHealthyP1" class="text-healthy">Healthy: 0%</span> | 
+                                <span id="valInfectedP1" class="text-infected">Infected: 0%</span>
+                            </div>
+                        </div>
+
+                        <!-- Raw Bounding Box Info -->
+                        <div class="bbox-coords">
+                            <small>YOLO Box (cx cy w h): <span id="bboxCoordsText">0.000000 0.000000 0.000000 0.000000</span><br>YOLO Confidence: <span id="yoloConfText">0.00%</span></small>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script src="app.js?v=20260715-3"></script>
+</body>
+</html>

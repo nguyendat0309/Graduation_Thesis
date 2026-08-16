@@ -1,0 +1,17 @@
+evaluation:
+  checkpoint: weights/detection/joint_yolo11n_best.pt
+  image_size: 640
+  batch_size: 16
+  output_dir: outputs/detection_eval
+  metrics_output: outputs/detection_eval/detection_metrics.csv
+  test_sets:
+    - name: RecoPlasmodium
+      data_yaml: data/yolo_joint/RecoPlasmodium_test.yaml
+      split: test
+    - name: IML
+      data_yaml: data/yolo_joint/IML_test.yaml
+      split: test
+    - name: BBBC041
+      data_yaml: data/yolo_joint/BBBC041_test.yaml
+      split: test
+

@@ -1,0 +1,40 @@
+model: yolo11n.pt
+recursive: true
+
+joint_dataset_dir: data/yolo_joint
+joint_yaml: data/yolo_joint/joint.yaml
+
+datasets:
+  - name: RecoPlasmodium
+    train:
+      images: data/RecoPlasmodium/detection/train/images
+    val:
+      images: data/RecoPlasmodium/detection/val/images
+    test:
+      images: data/RecoPlasmodium/detection/test/images
+  - name: IML
+    train:
+      images: data/IML/detection/train/images
+    val:
+      images: data/IML/detection/val/images
+    test:
+      images: data/IML/detection/test/images
+  - name: BBBC041
+    train:
+      images: data/BBBC041/detection/train/images
+    val:
+      images: data/BBBC041/detection/val/images
+    test:
+      images: data/BBBC041/detection/test/images
+
+training:
+  data_yaml: data/yolo_joint/joint.yaml
+  epochs: 100
+  image_size: 640
+  batch_size: 16
+  optimizer: auto
+  learning_rate: 0.002
+  weight_decay: 0.0005
+  output_dir: outputs/detection
+  experiment_name: joint_yolo11n
+  exist_ok: true

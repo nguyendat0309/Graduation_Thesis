@@ -1,0 +1,40 @@
+seed: 42
+
+data:
+  dataset_root: data
+  dataset_names: [RecoPlasmodium, IML, BBBC041]
+  splits: [train, val, test]
+  input_mode: four_channel
+
+model:
+  name: convnextv2_tiny
+  input_size: 224
+  pretrained: true
+  classifier_dropout: 0.3
+  drop_path_rate: 0.2
+  four_channel_init: mean
+
+loss:
+  name: focal
+  focal_gamma: 2.0
+  label_smoothing: 0.05
+  focal_alpha:
+
+training:
+  epochs: 35
+  batch_size: 64
+  eval_batch_size: 64
+  lr: 0.0001
+  min_lr: 0.000001
+  weight_decay: 0.0005
+  use_amp: true
+  num_workers: 2
+  pin_memory: true
+  persistent_workers: false
+  early_stopping_patience: 5
+  early_stopping_min_delta: 0.0001
+  output_dir: outputs/phase2/four_channel_focal
+
+evaluation:
+  checkpoint: weights/phase2/four_channel_focal_best.pth
+  output_dir: outputs/phase2/four_channel_focal_eval

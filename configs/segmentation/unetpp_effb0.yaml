@@ -1,0 +1,35 @@
+seed: 42
+
+model:
+  architecture: UnetPlusPlus
+  encoder: efficientnet-b0
+  encoder_weights: imagenet
+  in_channels: 3
+  classes: 1
+  input_size: 256
+  threshold: 0.5
+
+data:
+  train_images: data/BBBC041-Seg/train/images
+  train_masks: data/BBBC041-Seg/train/masks
+  val_images: data/BBBC041-Seg/val/images
+  val_masks: data/BBBC041-Seg/val/masks
+  test_images: data/BBBC041-Seg/test/images
+  test_masks: data/BBBC041-Seg/test/masks
+
+training:
+  epochs: 30
+  batch_size: 64
+  lr: 0.001
+  min_lr: 0.000001
+  weight_decay: 0.0001
+  use_amp: true
+  grad_clip: 1.0
+  num_workers: 2
+  pin_memory: true
+  early_stopping_patience: 10
+  output_dir: outputs/segmentation/unetpp_effb0
+
+evaluation:
+  checkpoint: weights/segmentation/unetpp_effb0_best.pth
+  output_dir: outputs/segmentation_eval

@@ -1,0 +1,48 @@
+seed: 42
+use_amp: true
+output_dir: outputs/web_demo
+
+detector:
+  weights: weights/detection/Reco_Detect.pt
+  conf_threshold: 0.3
+  nms_iou: 0.5
+  image_size: 640
+  min_box_size: 2
+
+segmenter:
+  weights: weights/segmentation/Unet++.pth
+  architecture: UnetPlusPlus
+  encoder: efficientnet-b0
+  encoder_weights:
+  in_channels: 3
+  classes: 1
+  input_size: 256
+  threshold: 0.5
+  use_amp: true
+  batch_size: 8
+
+phase1:
+  weights: weights/phase1/p1-fosup-cropmask.pth
+  data:
+    input_mode: four_channel
+  model:
+    name: convnextv2_tiny
+    input_size: 224
+    pretrained: false
+    classifier_dropout: 0.3
+    drop_path_rate: 0.2
+    four_channel_init: mean
+  batch_size: 16
+
+phase2:
+  weights: weights/phase2/p2_fosup_rgbmask.pth
+  data:
+    input_mode: rgb_masked
+  model:
+    name: convnextv2_tiny
+    input_size: 224
+    pretrained: false
+    classifier_dropout: 0.3
+    drop_path_rate: 0.2
+  batch_size: 16
+
